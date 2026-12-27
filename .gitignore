@@ -1,0 +1,5 @@
+# Editor / clangd index
+.cache/
+
+# Runtime logs
+config/logs/
