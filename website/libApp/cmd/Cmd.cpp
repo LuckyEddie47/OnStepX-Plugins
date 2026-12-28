@@ -66,7 +66,7 @@ bool OnStepCmd::processCommand(const char* cmd, char* response, long timeOutMs) 
       if (strchr("AEGCMS0123456789", cmd[2])) noResponse = true;
     } else
     if (cmd[1] == 'S') {
-      if (strchr("CLSGtgMNOPrdhoTBX", cmd[2])) shortResponse = true;
+      if (strchr("CLSGtgMNOPrdhoTBXza", cmd[2])) shortResponse = true;
     } else
     if (cmd[1] == 'L') {
       if (strchr("BNCDL!",cmd[2])) noResponse = true;
@@ -152,7 +152,7 @@ bool OnStepCmd::commandBlind(const char* command) {
 bool OnStepCmd::commandEcho(const char* command) {
   char response[80] = "";
   char c[40] = "";
-  sprintf(c, ":EC%s#", command);
+  snprintf(c, sizeof(c), ":EC%s#", command);
   return processCommand(c, response, webTimeout);
 }
 

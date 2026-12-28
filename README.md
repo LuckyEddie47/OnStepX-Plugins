@@ -1,5 +1,49 @@
 # OnStepX-Plugins
 
+
+## Bluetooth BLE
+
+Exposes the OnStepX LX200 command interface over BLE using the **Nordic UART Service (NUS)**, so iOS and Android apps that support NUS can connect wirelessly without a WiFi module.
+
+> **Note:** This plugin uses BLE (Bluetooth Low Energy / Bluetooth 4.0+) and is **not compatible with the existing OnStep Android app** (OnStep Controller2). That app uses classic Bluetooth SPP, which is a completely different protocol. To use OnStepX with the existing Android app do not use thie plugin.
+
+### Requirements
+
+- **Platform:** ESP32 only
+- **Library:** [NimBLE-Arduino](https://github.com/h2zero/NimBLE-Arduino) — use version **1.4.2** for ESP32 Arduino core 2.x. NimBLE-Arduino 2.x requires core 3.x and will not compile against 2.0.17.
+  - Arduino IDE: *Sketch → Include Library → Manage Libraries* → search **NimBLE-Arduino** → select version **1.4.2** from the version dropdown → Install
+  - PlatformIO: add `h2zero/NimBLE-Arduino@^1.4.2` to `lib_deps`
+- **Do not** set `SERIAL_BLUETOOTH` in OnStepX's `Config.h` while using this plugin. Classic Bluetooth and BLE share the same radio hardware on the ESP32 and the two stacks will conflict, causing crashes or failed initialization at startup. Ensure `SERIAL_BLUETOOTH` is set to `OFF` in `Config.h`.
+
+### Installation
+
+Copy the `/BluetoothBle` directory into the `OnStepX/src/plugins` directory and add an entry to `Plugins.config.h`:
+
+```cpp
+#define PLUGIN1                    bluetoothBle
+#include "BluetoothBle/BluetoothBle.h"
+#define PLUGIN1_COMMAND_PROCESSING OFF
+```
+
+Configuration is in `/BluetoothBle/Config.h`:
+
+```cpp
+#define BLE_DEVICE_NAME         "OnStepX"  // name shown in iOS device picker
+#define BLE_RESPONSE_TIMEOUT_MS  50        // ms to wait for a response from OnStepX
+```
+
+### How it works
+
+The plugin advertises the NUS service (`6E400001-…`) and bridges BLE UART traffic to `SERIAL_LOCAL`, which is OnStepX's internal LX200 command processor. Any NUS-compatible app (including the companion iOS app) can connect, send LX200 commands, and receive responses exactly as it would over WiFi.
+
+NUS characteristic layout (names are from the central/iOS perspective):
+
+| UUID suffix | Direction | Property |
+|-------------|-----------|----------|
+| `…0002` | iOS → ESP32 (commands) | WRITE / WRITE_NR |
+| `…0003` | ESP32 → iOS (responses) | NOTIFY |
+
+
 ## Website
 
 The SWS Website for ESP32's and WiFi only, ported to OnStepX.
@@ -27,6 +71,40 @@ You must copy the /guideRateRheostat directory into the OnStepX/src/plugins dire
 The guide rate rheostat allows using an knob, on a basic hand controller for example, to adjust the guide rate.
 
 Its settings are in /guideRateRheostat/Config.h and you need to set the pin to be used for analog input, the values to describe the rheostat voltage divider, etc.
+
+## BLE Gamepad
+
+BLE gamepad controller support for ESP32 based OnStepX builds. This plugin connects to supported BLE HID gamepads and uses the directional joystick as telescope slew controls.
+
+This plugin is based on the SmartWebServer [bleGamepad module](https://github.com/hjd1964/SmartWebServer/tree/main/src/libApp/bleGamepad), adapted for OnStepX plugins and NimBLE.
+
+You must copy the /blegamepad directory into the OnStepX/src/plugins directory and add an entry for it in Plugins.config.h similar to the following:
+
+```
+#define PLUGIN1                       blegamepad
+#include "blegamepad/BleGamepad.h"
+```
+
+This plugin requires the NimBLE-Arduino library and ESP32 BLE support.
+
+Configuration settings are in /blegamepad/BleConfig.h. Set `BLE_GP_ADDR` to your controller MAC address before enabling the plugin.
+
+## Serial Bluetooth Config
+
+For external HC-05/06 modules. This plugin sends AT commands to configure the module one time at startup. You may need to hold the button on the BT module (if present) while powering on OnStep to enter AT command mode.
+
+This plugin requires that a serial port for Bluetooth is activated in OnStepX's `Config.h` file, along with its corresponding baud rate.
+
+Example for MaxPCB4 (which uses `Serial1`):
+- `#define SERIAL_BLUETOOTH Serial1`
+- `#define SERIAL_C_BAUD 9600`
+
+You must copy the /serialBluetoothConfig directory into the OnStepX/src/plugins directory and add an entry for it in Plugins.config.h similar to the following:
+
+- `#define PLUGIN1 serialBluetoothConfigPlugin`
+- `#include "serialBluetoothConfig/SerialBluetoothConfig.h"`
+
+Configuration settings are in /serialBluetoothConfig/Config.h
 
 ## ElegantOTA
 
@@ -56,7 +134,6 @@ Next, make sure that `Firmware` is selected in the upload page, and click "Choos
  - If you're using PlatformIO, the firmware should be in the `.pio/build/<environment-name>` directory of your project.
 
 Once the file is selected, the upload is started automatically, and the board should reboot when it's successful.
-=======
 
 ## Metrics
 
@@ -124,3 +201,4 @@ Additional serial commands are provided to control the USB ports:
 :GUY0# - Get defined USB ports in format 11110000 where 1 indicates a defined port
 :SUX[n],V[1|0]# - Set USB port n to state ON (V1) or OFF (V0)
 :SUX0,V[1|0]# - Set all defined USB ports to state ON (V1) or OFF (V0)
+```

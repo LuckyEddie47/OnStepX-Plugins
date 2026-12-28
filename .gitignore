@@ -1,3 +1,6 @@
+memory/
+.DS_Store
+
 # Editor / clangd index
 .cache/
 
