@@ -202,3 +202,28 @@ Additional serial commands are provided to control the USB ports:
 :SUX[n],V[1|0]# - Set USB port n to state ON (V1) or OFF (V0)
 :SUX0,V[1|0]# - Set all defined USB ports to state ON (V1) or OFF (V0)
 ```
+
+## MQTT
+
+A two-way bridge between an MQTT broker and the OnStepX or OCS command interface. Commands published to `<device-id>/cmd` are run exactly as a serial command channel runs them, and the replies are published to `<device-id>/response`. Commands from every other channel (USB, serial, WiFi, etc.) are echoed to `<device-id>/echo` for monitoring, and `<device-id>/status` shows `online`/`offline` (Last Will and Testament). The device ID defaults to `HOST_NAME`, so several controllers can share one broker.
+
+The plugin has its own small MQTT client, so no extra libraries are needed. It works on ESP32 WiFi, W5100/W5500 Ethernet and Teensy 4.1 built-in Ethernet, and it never waits for the broker: if the broker is down or unreachable it retries in the background without holding up the controller (on W5100/W5500, a connection attempt can take up to 15 ms).
+
+You must copy the /mqtt directory into the OnStepX/src/plugins (or OCS/src/plugins) directory and add an entry for it in Plugins.config.h similar to the following:
+```
+#define PLUGIN1                      mqtt //    Can be any of the PLUGIN definition positions
+#include "mqtt/Mqtt.h"                    //    Specify the header file to include the class.
+#define PLUGIN1_COMMAND_PROCESSING     ON //    MUST be set to ON for this plugin
+```
+This plugin requires a network connection (WiFi or Ethernet) to be enabled in OnStepX's or OCS's Config.h, and an MQTT broker at a fixed IP address (host names aren't looked up).
+
+All configuration is in the settings section at the top of /mqtt/Mqtt.h, in this format:
+```
+#define MQTT_BROKER_HOST  "192.168.1.100" //  "...", Broker IP address, e.g. "192.168.1.100". Host names aren't looked up.   <-Req'd
+#define MQTT_BROKER_PORT             1883 //   1883, Broker port, 1 to 65535.                                                 Infreq
+#define MQTT_USERNAME            "onstep" //     "", Broker login user name, "" for none.                                    <-Often
+#define MQTT_PASSWORD          "password" //     "", Broker login password, "" for none.                                     <-Often
+```
+Every setting is checked when the firmware is built, so a mistyped IP address or an out-of-range value stops the build with a message naming the setting.
+
+See /mqtt/README.md for the topics, message formats, connection settings and how it works.
